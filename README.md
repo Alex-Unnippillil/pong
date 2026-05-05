@@ -77,6 +77,20 @@ Redis channel. Start the worker to rebuild the leaderboard asynchronously:
 pnpm worker:leaderboard
 ```
 
+## Matchmaking API contract
+
+`POST /api/matchmaking` accepts an optional JSON body:
+
+```json
+{
+  "mode": "SINGLEPLAYER" | "MULTIPLAYER"
+}
+```
+
+- `mode` defaults to `"MULTIPLAYER"` when omitted.
+- Any other mode string is rejected with `400 { "error": "invalid mode" }`.
+- Mode values are persisted directly to Prisma's `Mode` enum, so clients must use the uppercase enum strings exactly.
+
 ## Offline Testing
 
 The Playwright suite includes an automated offline test:

@@ -17,7 +17,7 @@ describe('matchmaking API', () => {
     vi.mocked(redis.lpop).mockResolvedValueOnce(null)
     vi.mocked(redis.lpos).mockResolvedValueOnce(null)
 
-    const res = await POST(jsonRequest({ mode: 'classic' }))
+    const res = await POST(jsonRequest({ mode: 'MULTIPLAYER' }))
     const json = await res.json()
 
     expect(res.status).toBe(200)
@@ -31,7 +31,7 @@ describe('matchmaking API', () => {
     vi.mocked(redis.lpop).mockResolvedValueOnce('u1')
     vi.mocked(redis.lpos).mockResolvedValueOnce(0)
 
-    const res = await POST(jsonRequest({ mode: 'classic' }))
+    const res = await POST(jsonRequest({ mode: 'MULTIPLAYER' }))
     const json = await res.json()
 
     expect(res.status).toBe(200)
@@ -47,13 +47,19 @@ describe('matchmaking API', () => {
       id: 'm1',
     } as unknown as { id: string })
 
-    const res = await POST(jsonRequest({ mode: 'classic' }))
+    const res = await POST(jsonRequest({ mode: 'MULTIPLAYER' }))
     const json = await res.json()
 
     expect(res.status).toBe(200)
     expect(json).toEqual({ p1: 'u1', p2: 'u2', matchId: 'm1' })
     expect(prisma.match.create).toHaveBeenCalledWith({
-      data: { p1Id: 'u1', p2Id: 'u2', mode: 'classic', p1Score: 0, p2Score: 0 },
+      data: {
+        p1Id: 'u1',
+        p2Id: 'u2',
+        mode: 'MULTIPLAYER',
+        p1Score: 0,
+        p2Score: 0,
+      },
     })
     expect(redis.set).toHaveBeenCalledWith(
       'match:m1',
@@ -62,7 +68,7 @@ describe('matchmaking API', () => {
     )
   })
 
-  it('defaults mode to classic when omitted', async () => {
+  it('defaults mode to MULTIPLAYER when omitted', async () => {
     sessionMock.mockResolvedValueOnce({ user: { id: 'u2' } })
     vi.mocked(redis.lpop).mockResolvedValueOnce('u1')
     vi.mocked(prisma.match.create).mockResolvedValueOnce({
@@ -75,14 +81,20 @@ describe('matchmaking API', () => {
     expect(res.status).toBe(200)
     expect(json).toEqual({ p1: 'u1', p2: 'u2', matchId: 'm1' })
     expect(prisma.match.create).toHaveBeenCalledWith({
-      data: { p1Id: 'u1', p2Id: 'u2', mode: 'classic', p1Score: 0, p2Score: 0 },
+      data: {
+        p1Id: 'u1',
+        p2Id: 'u2',
+        mode: 'MULTIPLAYER',
+        p1Score: 0,
+        p2Score: 0,
+      },
     })
   })
 
   it('returns 401 for unauthenticated users', async () => {
     sessionMock.mockResolvedValueOnce(null)
 
-    const res = await POST(jsonRequest({ mode: 'classic' }))
+    const res = await POST(jsonRequest({ mode: 'MULTIPLAYER' }))
 
     expect(res.status).toBe(401)
     expect(await res.json()).toEqual({ error: 'unauthenticated' })
@@ -93,7 +105,7 @@ describe('matchmaking API', () => {
     sessionMock.mockResolvedValueOnce({ user: { id: 'u1' } })
     vi.mocked(redis.lpop).mockRejectedValueOnce(new Error('boom'))
 
-    const res = await POST(jsonRequest({ mode: 'classic' }))
+    const res = await POST(jsonRequest({ mode: 'MULTIPLAYER' }))
 
     expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ error: 'queue error' })
@@ -107,5 +119,33 @@ describe('matchmaking API', () => {
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ error: 'invalid mode' })
     expect(redis.lpop).not.toHaveBeenCalled()
+  })
+
+  it('rejects invalid mode values and persists valid Prisma mode values', async () => {
+    sessionMock.mockResolvedValueOnce({ user: { id: 'u1' } })
+    const invalidRes = await POST(jsonRequest({ mode: 'co-op' }))
+
+    expect(invalidRes.status).toBe(400)
+    expect(await invalidRes.json()).toEqual({ error: 'invalid mode' })
+    expect(prisma.match.create).not.toHaveBeenCalled()
+
+    sessionMock.mockResolvedValueOnce({ user: { id: 'u2' } })
+    vi.mocked(redis.lpop).mockResolvedValueOnce('u1')
+    vi.mocked(prisma.match.create).mockResolvedValueOnce({
+      id: 'm2',
+    } as unknown as { id: string })
+
+    const validRes = await POST(jsonRequest({ mode: 'SINGLEPLAYER' }))
+
+    expect(validRes.status).toBe(200)
+    expect(prisma.match.create).toHaveBeenLastCalledWith({
+      data: {
+        p1Id: 'u1',
+        p2Id: 'u2',
+        mode: 'SINGLEPLAYER',
+        p1Score: 0,
+        p2Score: 0,
+      },
+    })
   })
 })
