@@ -34,6 +34,7 @@ describe('env validation', () => {
     expect(env.NEXTAUTH_URL).toBe(baseEnv.NEXTAUTH_URL)
     expect(env.MATCHMAKING_QUEUE_TTL_SECONDS).toBe(60)
     expect(env.MATCH_TTL_SECONDS).toBe(3600)
+    expect(env.LEADERBOARD_FULL_REBUILD_INTERVAL_MS).toBe(0)
   })
 
   it('allows optional env vars to be undefined', async () => {

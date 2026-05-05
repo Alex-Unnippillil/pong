@@ -17,6 +17,11 @@ const envSchema = z.object({
   SENTRY_DSN: z.string().url().optional(),
   MATCHMAKING_QUEUE_TTL_SECONDS: z.coerce.number().int().positive().default(60),
   MATCH_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
+  LEADERBOARD_FULL_REBUILD_INTERVAL_MS: z.coerce
+    .number()
+    .int()
+    .nonnegative()
+    .default(0),
 })
 
 const parsed = envSchema.safeParse(process.env)
