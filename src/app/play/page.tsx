@@ -34,6 +34,10 @@ export default function PlayPage() {
       while (Date.now() - start < TIMEOUT_MS) {
         const res = await fetch('/api/matchmaking', {
           method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ mode: 'MULTIPLAYER' }),
           signal: controller.signal,
         })
         if (!res.ok) {
