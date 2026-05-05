@@ -7,3 +7,11 @@ export function triggerLeaderboardRecalculation() {
 
   return redis.publish('leaderboard:recalc', '')
 }
+
+export function triggerLeaderboardFullRebuild() {
+  if (!redis) {
+    return
+  }
+
+  return redis.publish('leaderboard:recalc', 'full')
+}

@@ -81,3 +81,11 @@ model Telemetry {
   @@index([eventType])
   @@index([createdAt])
 }
+
+
+model WorkerCheckpoint {
+  worker               String   @id
+  lastProcessedEndedAt DateTime?
+  lastProcessedMatchId String?
+  updatedAt            DateTime @updatedAt
+}
